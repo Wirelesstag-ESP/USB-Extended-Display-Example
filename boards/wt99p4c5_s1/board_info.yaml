@@ -1,0 +1,5 @@
+board: wt99p4c5_s1
+chip: esp32p4
+version: 1.0.0
+description: "WT99P4C5-S1 (ESP32-P4 + ESP32-C5 companion, 1024x600 MIPI-DSI GT911 touch panel, ES8311 codec)"
+manufacturer: "Wireless-Tag"

@@ -1,0 +1,114 @@
+# Board peripherals for WT99P4C5-S1.
+#
+# Sources:
+#   - wireless-tag-com/WT99P4C5-S1 components/wt99p4c5_s1_board/include/bsp/wt99p4c5_s1_board.h
+#   - SCH_WT99P4C5-S1-1V1.pdf, sheets 2 (P4 core board) and 4 (LCD adapter)
+#   - ESP32-P4-Function-EV-Board Board Manager definition, for the EK79007/
+#     GT911/ES8311-compatible blocks that share the same silicon and timings.
+peripherals:
+  # ESP_I2C_SCL -> GPIO8, ESP_I2C_SDA -> GPIO7. ES8311, GT911 and the
+  # LCD adapter EEPROM share this bus.
+  - name: i2c_master
+    type: i2c
+    role: master
+    config:
+      port: 0
+      pins:
+        sda: 7
+        scl: 8
+
+  # I2S_MCLK=13, I2S_SCLK=12, I2S_LRCK=10, I2S_ASDOUT/DSDIN=9/11.
+  # The schematic (slots 9/11) matches the vendor BSP here.
+  - name: i2s_audio_out
+    type: i2s
+    format: tdm-out
+    role: master
+    config: &i2s_config
+      port: 0
+      sample_rate_hz: 48000
+      clk_src: "I2S_CLK_SRC_DEFAULT"
+      mclk_multiple: 256
+      data_bit_width: 16
+      slot_mode: I2S_SLOT_MODE_STEREO
+      ws_width: 16
+      total_slot: 2
+      slot_mask: I2S_TDM_SLOT0
+      pins:
+        mclk: 13
+        bclk: 12
+        ws: 10
+        dout: 9
+        din: 11
+
+  - name: i2s_audio_in
+    type: i2s
+    format: tdm-in
+    role: master
+    config:
+      <<: *i2s_config
+      total_slot: 2
+      slot_mask: I2S_TDM_SLOT0 | I2S_TDM_SLOT1
+
+  # PA_CTRL -> GPIO53, active high.
+  - name: gpio_pa_control
+    type: gpio
+    role: io
+    config:
+      pin: 53
+      mode: GPIO_MODE_OUTPUT
+      pull_up: true
+      default_level: 0
+
+  # LCD_EN -> GPIO22. The panel's 1.8 V rail (U8) is gated by this signal.
+  - name: gpio_lcd_enable
+    type: gpio
+    role: io
+    config:
+      pin: 22
+      mode: GPIO_MODE_OUTPUT
+      pull_up: true
+      default_level: 1
+
+  # GPIO35 is the download/BOOT button (active low).
+  - name: gpio_boot_button
+    type: gpio
+    role: io
+    init_skip: true
+    config:
+      pin: 35
+      mode: GPIO_MODE_INPUT
+      pull_up: true
+      pull_down: false
+
+  # LDO_VO3 supplies the MIPI DSI PHY (as on the vendor BSP).
+  - name: ldo_mipi
+    type: ldo
+    config:
+      chan_id: 3
+      voltage_mv: 2500
+      adjustable: 1
+      owned_by_hw: 0
+
+  # DSI_DATAP0/N0 + DATAP1/N1, DSI_CLKP/N. 2 lanes at 1 Gbps, same as the
+  # vendor BSP and the 1024x600 EK79007 reference design.
+  - name: dsi_display
+    type: dsi
+    config:
+      bus_id: 0
+      data_lanes: 2
+      phy_clk_src: 0
+      lane_bit_rate_mbps: 1000
+
+  # BLED_CTRL -> GPIO20. Backlight is PWM-dimmed through the LCD adapter's
+  # LED driver; we keep the vendor BSP's 10-bit / 5 kHz / timer 1 settings.
+  - name: ledc_backlight
+    type: ledc
+    version: default
+    config:
+      gpio_num: 20
+      speed_mode: LEDC_LOW_SPEED_MODE
+      channel: 1
+      timer_sel: 1
+      freq_hz: 5000
+      duty_resolution: LEDC_TIMER_10_BIT
+      duty: 0
